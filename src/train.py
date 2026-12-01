@@ -1,7 +1,7 @@
 """
 train.py - train the CNN and evaluate it on a held-out test set.
 
-Run:  python -m src.train            (add --epochs 15 for longer training)
+Run:  python -m src.train            (add --epochs 25 for longer training)
 
 Steps
 1. Load real images from data/images/ if present, otherwise generate synthetic ones
@@ -32,8 +32,13 @@ REPORTS = ROOT / "reports"
 
 
 def to_tensor(images: np.ndarray) -> torch.Tensor:
-    """(N, H, W) floats in [0, 1] -> (N, 1, H, W) tensor normalised around 0."""
-    return (torch.from_numpy(images).float().unsqueeze(1) - 0.5) / 0.25
+    """(N, H, W) floats -> (N, 1, H, W) tensor, each image standardised on its own.
+    Per-image normalisation removes differences in lighting and metal brightness,
+    so the network focuses on local anomalies instead of overall grey level."""
+    x = torch.from_numpy(images).float().unsqueeze(1)
+    mean = x.mean(dim=(2, 3), keepdim=True)
+    std = x.std(dim=(2, 3), keepdim=True)
+    return (x - mean) / (std + 1e-6)
 
 
 def augment(x: torch.Tensor) -> torch.Tensor:
@@ -60,7 +65,7 @@ def predict_all(model, images: np.ndarray, batch_size: int = 256) -> np.ndarray:
     return torch.cat([model(x[i:i + batch_size]) for i in range(0, len(x), batch_size)]).argmax(1).numpy()
 
 
-def train(images=None, labels=None, classes=CLASSES, epochs: int = 12, batch_size: int = 64,
+def train(images=None, labels=None, classes=CLASSES, epochs: int = 15, batch_size: int = 64,
           lr: float = 3e-3, save: bool = True, seed: int = 0, verbose: bool = True) -> dict:
     torch.manual_seed(seed)
     if images is None:
@@ -127,6 +132,6 @@ def train(images=None, labels=None, classes=CLASSES, epochs: int = 12, batch_siz
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--epochs", type=int, default=12)
+    parser.add_argument("--epochs", type=int, default=15)
     args = parser.parse_args()
     train(epochs=args.epochs)
