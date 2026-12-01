@@ -33,6 +33,6 @@ def test_model_output_shape():
 
 
 def test_cnn_learns_defects():
-    X, y = generate_dataset(n_per_class=150, seed=1)
-    metrics = train(X, y, epochs=6, save=False, verbose=False)
+    X, y = generate_dataset(n_per_class=250, seed=1)
+    metrics = train(X, y, epochs=10, save=False, verbose=False)
     assert metrics["test_accuracy"] > 0.8         # far above 25% random guessing
