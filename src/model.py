@@ -4,14 +4,15 @@ model.py - a compact convolutional neural network (CNN) for defect classificatio
 Architecture (input: 1 x 64 x 64 grayscale image)
 
     [Conv 3x3 -> BatchNorm -> ReLU -> MaxPool]  x 3     16 -> 32 -> 64 channels
-    Global average pooling                               64 numbers per image
+    Global average + global max pooling                  128 numbers per image
     Dropout(0.3) -> Linear                               one score per class
 
 Why this design?
 - Convolutions learn local patterns (edges, lines, blobs): exactly what defects are.
 - BatchNorm makes training fast and stable.
-- Global average pooling keeps the model small (~25k parameters) and makes it
-  less sensitive to *where* the defect is in the image.
+- Global pooling keeps the model small (~24k parameters) and makes it independent
+  of *where* the defect is. Max pooling matters here: a defect covers only a few
+  pixels, and averaging alone would wash its signal out.
 """
 
 import torch
@@ -31,11 +32,13 @@ class DefectCNN(nn.Module):
     def __init__(self, num_classes: int = 4):
         super().__init__()
         self.features = nn.Sequential(conv_block(1, 16), conv_block(16, 32), conv_block(32, 64))
-        self.pool = nn.AdaptiveAvgPool2d(1)
-        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(64, num_classes))
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.max_pool = nn.AdaptiveMaxPool2d(1)
+        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(128, num_classes))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.head(self.pool(self.features(x)))
+        f = self.features(x)
+        return self.head(torch.cat([self.avg_pool(f), self.max_pool(f)], dim=1))
 
 
 def count_parameters(model: nn.Module) -> int:
