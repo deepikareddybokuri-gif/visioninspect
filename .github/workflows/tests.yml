@@ -1,0 +1,29 @@
+# Runs on every push: installs CPU-only PyTorch, runs the tests, then trains the
+# full model and publishes the test metrics in the run summary.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest -v
+      - name: Train full model and report metrics
+        run: |
+          python -m src.train
+          echo '### VisionInspect test metrics' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json; m = json.load(open('reports/metrics.json')); m.pop('history'); print(json.dumps(m, indent=2))" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
