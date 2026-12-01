@@ -1,0 +1,64 @@
+{
+  "test_accuracy": 0.9889,
+  "best_val_accuracy": 0.9944,
+  "per_class": {
+    "good": {
+      "precision": 1.0,
+      "recall": 0.989,
+      "f1-score": 0.994
+    },
+    "scratch": {
+      "precision": 0.967,
+      "recall": 0.989,
+      "f1-score": 0.978
+    },
+    "spot": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0
+    },
+    "crack": {
+      "precision": 0.989,
+      "recall": 0.978,
+      "f1-score": 0.983
+    }
+  },
+  "confusion_matrix": [
+    [
+      89,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      89,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      90,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      88
+    ]
+  ],
+  "classes": [
+    "good",
+    "scratch",
+    "spot",
+    "crack"
+  ],
+  "parameters": 24036,
+  "images": {
+    "train": 1680,
+    "val": 360,
+    "test": 360
+  }
+}
